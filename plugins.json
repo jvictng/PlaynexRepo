@@ -1,0 +1,297 @@
+[
+    {
+        "url": "https://raw.githubusercontent.com/jvictng/PlaynexRepo/builds/AnimesOnline.cs3",
+        "status": 3,
+        "version": 6,
+        "name": "AnimesOnline",
+        "internalName": "AnimesOnline",
+        "authors": [
+            "jvictng"
+        ],
+        "description": "Animes e filmes dublados e legendados.",
+        "fileSize": 25503,
+        "repositoryUrl": "https://github.com/jvictng/PlaynexRepo",
+        "language": "pt-br",
+        "tvTypes": [
+            "Anime",
+            "AnimeMovie"
+        ],
+        "iconUrl": "https://animesonline.io/favicon.ico",
+        "apiVersion": 1,
+        "fileHash": "sha256-0b20a8af7beeaa58b7b76dd1f7c4b1f5b780f2a432b0a6e4b0162362ff3a12b5"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/jvictng/PlaynexRepo/builds/CineAnimes.cs3",
+        "status": 1,
+        "version": 1,
+        "name": "CineAnimes",
+        "internalName": "CineAnimes",
+        "authors": [
+            "jvictng"
+        ],
+        "description": "Animes dublados e legendados.",
+        "fileSize": 43220,
+        "repositoryUrl": "https://github.com/jvictng/PlaynexRepo",
+        "language": "pt-br",
+        "tvTypes": [
+            "Anime",
+            "AnimeMovie"
+        ],
+        "iconUrl": "https://i.postimg.cc/fbY9h00b/cineanimes.png",
+        "apiVersion": 1,
+        "fileHash": "sha256-99d8854dd6c2a7eb2293d8994fe362f48dcfe72419d6a569e9a40f8fd3dbfa7f"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/jvictng/PlaynexRepo/builds/CineOtaku.cs3",
+        "status": 1,
+        "version": 1,
+        "name": "CineOtaku",
+        "internalName": "CineOtaku",
+        "authors": [
+            "jvictng"
+        ],
+        "description": "Animes, doramas, tokusatsus e filmes.",
+        "fileSize": 43613,
+        "repositoryUrl": "https://github.com/jvictng/PlaynexRepo",
+        "language": "pt-br",
+        "tvTypes": [
+            "Anime",
+            "AsianDrama",
+            "TvSeries",
+            "Movie"
+        ],
+        "iconUrl": "https://i.postimg.cc/1tzYdPfK/cineotaku.png",
+        "apiVersion": 1,
+        "fileHash": "sha256-e03a048669e1ba6a1cb6ff96263e1078d263e0ce5bd0e5ff27b53461df6d6807"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/jvictng/PlaynexRepo/builds/DramasLove.cs3",
+        "status": 1,
+        "version": 1,
+        "name": "DramasLove",
+        "internalName": "DramasLove",
+        "authors": [
+            "jvictng"
+        ],
+        "description": "Doramas e filmes asi\u00e1ticos.",
+        "fileSize": 43225,
+        "repositoryUrl": "https://github.com/jvictng/PlaynexRepo",
+        "language": "pt-br",
+        "tvTypes": [
+            "AsianDrama",
+            "TvSeries",
+            "Movie"
+        ],
+        "iconUrl": "https://i.postimg.cc/J0W5s6nv/dramaslove.png",
+        "apiVersion": 1,
+        "fileHash": "sha256-ccaaf80076db9e0b7bbfb06aa0815463e2d12cc72884c90e5c32bad75e1d186b"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/jvictng/PlaynexRepo/builds/EmbedPrime.cs3",
+        "status": 1,
+        "version": 2,
+        "name": "EmbedPrime",
+        "internalName": "EmbedPrime",
+        "authors": [
+            "jvictng"
+        ],
+        "description": "Canais de TV e esportes ao vivo.",
+        "fileSize": 21181,
+        "repositoryUrl": "https://github.com/jvictng/PlaynexRepo",
+        "language": "pt-br",
+        "tvTypes": [
+            "Live"
+        ],
+        "iconUrl": "https://embedprime.lat/apple-touch-icon.png",
+        "apiVersion": 1,
+        "fileHash": "sha256-3b50f8b2f96406bf8f1ed9a67aa89239e6d29d13cae44c07929df773e0466463"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/jvictng/PlaynexRepo/builds/EmbedTV.cs3",
+        "status": 3,
+        "version": 3,
+        "name": "EmbedTV",
+        "internalName": "EmbedTV",
+        "authors": [
+            "jvictng"
+        ],
+        "description": "Canais de TV ao vivo.",
+        "fileSize": 14495,
+        "repositoryUrl": "https://github.com/jvictng/PlaynexRepo",
+        "language": "pt-br",
+        "tvTypes": [
+            "Live"
+        ],
+        "iconUrl": "https://embedtv.my/assets/icon.png",
+        "apiVersion": 1,
+        "fileHash": "sha256-282e4d84dbb74984dcd37bf17b89f326e10683f6b1200cd3a90195384cef3754"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/jvictng/PlaynexRepo/builds/Hentailandia.cs3",
+        "status": 1,
+        "version": 1,
+        "name": "Hentailandia",
+        "internalName": "Hentailandia",
+        "authors": [
+            "jvictng"
+        ],
+        "description": "Hentais dublados e legendados em HD e FHD.",
+        "fileSize": 29347,
+        "repositoryUrl": "https://github.com/jvictng/PlaynexRepo",
+        "language": "pt-br",
+        "tvTypes": [
+            "NSFW"
+        ],
+        "iconUrl": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://hentailandia.com.br&size=256",
+        "apiVersion": 1,
+        "fileHash": "sha256-3902cc3e3d10f1a18d2342accedc12d1c366e2a94efe619e681282a0ed3ce351"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/jvictng/PlaynexRepo/builds/NovelasFlix.cs3",
+        "status": 1,
+        "version": 2,
+        "name": "NovelasFlix",
+        "internalName": "NovelasFlix",
+        "authors": [
+            "jvictng"
+        ],
+        "description": "Novelas brasileiras em HD.",
+        "fileSize": 26146,
+        "repositoryUrl": "https://github.com/jvictng/PlaynexRepo",
+        "language": "pt-br",
+        "tvTypes": [
+            "TvSeries"
+        ],
+        "iconUrl": "https://novelasflix.love/favicon.ico",
+        "apiVersion": 1,
+        "fileHash": "sha256-336fac851fc7dcfe763953384400ceb24c8a8d379827ccfab6e65ea990af91f1"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/jvictng/PlaynexRepo/builds/Otakulogia.cs3",
+        "status": 1,
+        "version": 1,
+        "name": "Otakulogia",
+        "internalName": "Otakulogia",
+        "authors": [
+            "jvictng"
+        ],
+        "description": "Animes, donghuas e filmes.",
+        "fileSize": 18839,
+        "repositoryUrl": "https://github.com/jvictng/PlaynexRepo",
+        "language": "pt-br",
+        "tvTypes": [
+            "Anime",
+            "AnimeMovie"
+        ],
+        "iconUrl": "https://i.iinfo.cz/s/product-icons/android/79/11/otakulogia.png",
+        "apiVersion": 1,
+        "fileHash": "sha256-e0e9ce30cb53a94cf569f8b7bc250973d5f71214b43c5c59a6bfb67a329beb3b"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/jvictng/PlaynexRepo/builds/RedeFlix.cs3",
+        "status": 3,
+        "version": 2,
+        "name": "RedeFlix",
+        "internalName": "RedeFlix",
+        "authors": [
+            "jvictng"
+        ],
+        "description": "Filmes, s\u00e9ries e dramas curtos.",
+        "fileSize": 39589,
+        "repositoryUrl": "https://github.com/jvictng/PlaynexRepo",
+        "language": "pt-br",
+        "tvTypes": [
+            "TvSeries",
+            "Movie",
+            "Anime",
+            "AsianDrama"
+        ],
+        "iconUrl": "https://redeflixapi.my/favicon.png",
+        "apiVersion": 1,
+        "fileHash": "sha256-f8e8e054a166caa0e92237835a9cbb19eb7838eb13ab06b2b0ff31ba2f670293"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/jvictng/PlaynexRepo/builds/ReiDosCanais.cs3",
+        "status": 3,
+        "version": 1,
+        "name": "ReiDosCanais",
+        "internalName": "ReiDosCanais",
+        "authors": [
+            "jvictng"
+        ],
+        "description": "Canais de TV ao vivo e esportes.",
+        "fileSize": 28524,
+        "repositoryUrl": "https://github.com/jvictng/PlaynexRepo",
+        "language": "pt-br",
+        "tvTypes": [
+            "Live"
+        ],
+        "iconUrl": "https://reidoscanais.love/apple-icon.png",
+        "apiVersion": 1,
+        "fileHash": "sha256-4e219db1285bc7e5fe34feee3c2b52bb1a55f98b7d4eab1f82646e5d7e2546a7"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/jvictng/PlaynexRepo/builds/ReiDosEmbeds.cs3",
+        "status": 3,
+        "version": 1,
+        "name": "ReiDosEmbeds",
+        "internalName": "ReiDosEmbeds",
+        "authors": [
+            "jvictng"
+        ],
+        "description": "Canais de TV ao vivo.",
+        "fileSize": 17009,
+        "repositoryUrl": "https://github.com/jvictng/PlaynexRepo",
+        "language": "pt-br",
+        "tvTypes": [
+            "Live"
+        ],
+        "iconUrl": "https://reidosembeds.lat/favicon.ico",
+        "apiVersion": 1,
+        "fileHash": "sha256-aa41cc35eceb18cbec4127d73af5287598575783792dc779793f871613e6c05d"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/jvictng/PlaynexRepo/builds/SmartGo.cs3",
+        "status": 1,
+        "version": 1,
+        "name": "SmartGo",
+        "internalName": "SmartGo",
+        "authors": [
+            "jvictng"
+        ],
+        "description": "Filmes, s\u00e9ries, novelas, doramas e animes.",
+        "fileSize": 46104,
+        "repositoryUrl": "https://github.com/jvictng/PlaynexRepo",
+        "language": "pt-br",
+        "tvTypes": [
+            "Anime",
+            "AsianDrama",
+            "TvSeries",
+            "Movie"
+        ],
+        "iconUrl": "https://i.postimg.cc/XvvbhWfS/smartgo.png",
+        "apiVersion": 1,
+        "fileHash": "sha256-4755180299eba222d9080d3032a8942e059aeb95ace37a4ea5e3c9ec05adb34b"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/jvictng/PlaynexRepo/builds/SushiAnimes.cs3",
+        "status": 0,
+        "version": 2,
+        "name": "SushiAnimes",
+        "internalName": "SushiAnimes",
+        "authors": [
+            "jvictng"
+        ],
+        "description": "Animes dublados e legendados em HD e FHD.",
+        "fileSize": 32620,
+        "repositoryUrl": "https://github.com/jvictng/PlaynexRepo",
+        "language": "pt-br",
+        "tvTypes": [
+            "Anime",
+            "AnimeMovie"
+        ],
+        "iconUrl": "https://sushianimes.com.br/public/static/favicon.png",
+        "apiVersion": 1,
+        "fileHash": "sha256-499381239ff496242f6eb35d83fd13d2cf0c5f12a50ccdb7d2bd3f0284050477"
+    }
+]
