@@ -1,0 +1,6 @@
+.env
+docs/
+build/
+.gradle/
+local.properties
+*.cs3

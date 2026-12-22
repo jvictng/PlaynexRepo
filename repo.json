@@ -1,0 +1,9 @@
+{
+  "name": "Playnex Repo",
+  "description": "Repositório brasileiro para o CloudStream",
+  "iconUrl": "https://raw.githubusercontent.com/jvictng/PlaynexRepo/main/assets/logo.png",
+  "manifestVersion": 1,
+  "pluginLists": [
+    "https://raw.githubusercontent.com/jvictng/PlaynexRepo/builds/plugins.json"
+  ]
+}
