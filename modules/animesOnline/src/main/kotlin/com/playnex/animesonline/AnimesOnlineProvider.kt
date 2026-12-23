@@ -28,6 +28,9 @@ import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import java.net.URLEncoder
 
+private const val BROWSER_UA =
+    "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+
 /**
  * Provider Animes Online para CloudStream (animesonline.io, WordPress).
  *
@@ -72,6 +75,10 @@ class AnimesOnlineProvider : MainAPI() {
     @Volatile
     private var homeDocAt = 0L
     private val homeCacheMs = 10 * 60_000L
+
+    // Cache curto do load(): o hero chama o mesmo anime várias vezes (ele aparece em várias fileiras)
+    private val loadCache = HashMap<String, Pair<LoadResponse, Long>>()
+    private val loadCacheMs = 60_000L
 
     private suspend fun homeDocument(): Document {
         val cached = homeDoc
@@ -132,6 +139,9 @@ class AnimesOnlineProvider : MainAPI() {
     }
 
     override suspend fun load(url: String): LoadResponse? {
+        synchronized(loadCache) {
+            loadCache[url]?.takeIf { System.currentTimeMillis() - it.second < loadCacheMs }?.let { return it.first }
+        }
         val doc = app.get(url).document
         val title = doc.selectFirst("h1.entry-title")?.text()?.trim()?.takeIf { it.isNotBlank() }
             ?: doc.selectFirst("meta[property=og:title]")?.attr("content") ?: return null
@@ -151,13 +161,24 @@ class AnimesOnlineProvider : MainAPI() {
         }
         if (episodes.isEmpty()) return null
 
-        return newAnimeLoadResponse(title, url, TvType.Anime) {
+        // O og:image do site é o logo genérico; a capa do título é img.wp-post-image
+        val cover: Element? = doc.selectFirst("img.wp-post-image")
+        val poster: String? = cover?.attr("src")?.takeIf { it.isNotBlank() && !it.startsWith("data:") }
+            ?: cover?.attr("data-src")?.takeIf { it.isNotBlank() }
+
+        val response = newAnimeLoadResponse(title, url, TvType.Anime) {
+            this.posterUrl = poster
             this.plot = plot
             this.tags = tags
             // O áudio aparece no título ("Dublado"/"Legendado")
             val dubbed = !title.contains("Legendado", ignoreCase = true)
             addEpisodes(if (dubbed) DubStatus.Dubbed else DubStatus.Subbed, episodes)
         }
+        synchronized(loadCache) {
+            loadCache.entries.removeAll { System.currentTimeMillis() - it.value.second >= loadCacheMs }
+            loadCache[url] = response to System.currentTimeMillis()
+        }
+        return response
     }
 
     override suspend fun loadLinks(
@@ -189,7 +210,10 @@ class AnimesOnlineProvider : MainAPI() {
             callback.invoke(
                 newExtractorLink(name, name, file) {
                     this.referer = "https://anidrive.click/"
-                    this.quality = Qualities.Unknown.value
+                    // As duas fontes do AniDrive (720p/360p) só se distinguem pelo label
+                    this.quality = qualityOf(source.label)
+                    // O googlevideo recusa o UA do okhttp; o ExoPlayer usa este UA de navegador
+                    this.headers = mapOf("User-Agent" to BROWSER_UA)
                     this.type = if (source.type == "hls" || file.contains(".m3u8")) {
                         ExtractorLinkType.M3U8
                     } else {
@@ -200,6 +224,14 @@ class AnimesOnlineProvider : MainAPI() {
             emitted++
         }
         return emitted > 0
+    }
+
+    private fun qualityOf(label: String?): Int = when (label?.trim()?.lowercase()) {
+        "1080p" -> Qualities.P1080.value
+        "720p" -> Qualities.P720.value
+        "480p" -> Qualities.P480.value
+        "360p" -> Qualities.P360.value
+        else -> Qualities.Unknown.value
     }
 
     /**

@@ -1,5 +1,5 @@
 // Incremente a cada mudança, senão o Cloudstream não oferece a atualização
-version = 3
+version = 4
 
 cloudstream {
     description = "Animes e filmes dublados e legendados."
