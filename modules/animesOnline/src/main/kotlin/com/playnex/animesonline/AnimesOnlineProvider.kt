@@ -1,5 +1,7 @@
 package com.playnex.animesonline
 
+import android.util.Base64
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.lagradost.cloudstream3.DubStatus
 import com.lagradost.cloudstream3.HomePageResponse
@@ -9,10 +11,10 @@ import com.lagradost.cloudstream3.MainPageRequest
 import com.lagradost.cloudstream3.SearchResponse
 import com.lagradost.cloudstream3.SubtitleFile
 import com.lagradost.cloudstream3.TvType
+import com.lagradost.cloudstream3.addDubStatus
 import com.lagradost.cloudstream3.addEpisodes
 import com.lagradost.cloudstream3.app
 import com.lagradost.cloudstream3.mainPageOf
-import com.lagradost.cloudstream3.network.WebViewResolver
 import com.lagradost.cloudstream3.newAnimeLoadResponse
 import com.lagradost.cloudstream3.newAnimeSearchResponse
 import com.lagradost.cloudstream3.newEpisode
@@ -22,6 +24,8 @@ import com.lagradost.cloudstream3.utils.AppUtils.parseJson
 import com.lagradost.cloudstream3.utils.ExtractorLink
 import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.Qualities
+import org.jsoup.nodes.Document
+import org.jsoup.nodes.Element
 import java.net.URLEncoder
 
 /**
@@ -32,12 +36,13 @@ import java.net.URLEncoder
  *  - título: /anime/<slug>/ com a lista de episódios (li[data-episode-id])
  *  - episódio: /<id>/ com iframe do host anidrive.click/token/<token>
  *
- * O player do AniDrive é JS ofuscado (atob + XOR) que monta um JW Player com fontes
- * googlevideo (Blogger). Por isso o link é capturado via WebViewResolver.
+ * O player do AniDrive entrega um script ofuscado (atob + XOR) que monta o
+ * AniDrivePlayerConfig com as fontes HLS em static.anidrive.click. A decodificação
+ * é feita em Kotlin (decodeAnidriveSources), sem WebView.
  */
 class AnimesOnlineProvider : MainAPI() {
     override var mainUrl = "https://animesonline.io"
-    override var name = "Animes Online"
+    override var name = "AnimesOnline"
     override var lang = "pt-br"
     override val hasMainPage = true
     override val supportedTypes = setOf(TvType.Anime, TvType.AnimeMovie, TvType.TvSeries, TvType.Movie)
@@ -45,20 +50,75 @@ class AnimesOnlineProvider : MainAPI() {
     private val api = "$mainUrl/wp-json/wp/v2"
     private val iframeSrc = Regex("<iframe[^>]+src=\"([^\"]+)\"")
     private val anyNumber = Regex("\\d+")
-
-    override val mainPage = mainPageOf(
-        "recentes" to "Animes recentes",
+    private val anidriveCall = Regex(
+        """\(\s*(\[\s*"[^"]*"(?:\s*,\s*"[^"]*")*\s*\])\s*,\s*(\[\s*\d+(?:\s*,\s*\d+)*\s*\])\s*,\s*"([^"]*)"\s*\)""",
     )
+    private val quoted = Regex("\"([^\"]*)\"")
+    private val sourcesField = Regex(""""sources"\s*:\s*(\[[^\]]*\])""")
+
+    // Seções da home do site usadas no app (na ordem do site)
+    override val mainPage = mainPageOf(
+        "popular" to "Popular Hoje",
+        "dublados" to "Dublados Recentes",
+        "legendados" to "Legendados Recentes",
+        "filmes" to "Últimos Filmes",
+        "recomendacao" to "Recomendação",
+    )
+
+    // Cache da home: as 5 seções saem do mesmo HTML, válido por 10 minutos
+    @Volatile
+    private var homeDoc: Document? = null
+
+    @Volatile
+    private var homeDocAt = 0L
+    private val homeCacheMs = 10 * 60_000L
+
+    private suspend fun homeDocument(): Document {
+        val cached = homeDoc
+        if (cached != null && System.currentTimeMillis() - homeDocAt < homeCacheMs) return cached
+        val doc = app.get(mainUrl).document
+        // Só guarda uma home válida (página de erro/desafio pode vir com HTTP 200)
+        val headings = doc.select("h2, h3").map { it.text().trim() }.toSet()
+        if (mainPage.any { it.name in headings }) {
+            homeDoc = doc
+            homeDocAt = System.currentTimeMillis()
+        }
+        return doc
+    }
 
     private suspend fun wpAnimes(page: Int, query: String? = null): List<WpPost> {
         val q = if (query.isNullOrBlank()) "" else "&search=" + URLEncoder.encode(query, "UTF-8")
         val text = app.get("$api/anime?orderby=date&order=desc&per_page=20&page=$page$q").text
-        return parseJson<List<WpPost>>(text).orEmpty()
+        return runCatching { parseJson<List<WpPost>>(text) }.getOrNull().orEmpty()
     }
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
-        val items = wpAnimes(page).mapNotNull { it.toSearchResponse() }
-        return newHomePageResponse(request, items, items.isNotEmpty())
+        if (page > 1) return newHomePageResponse(request, emptyList(), false)
+        val doc = homeDocument()
+        val heading = doc.select("h2, h3").firstOrNull { it.text().trim() == request.name }
+        val box = heading?.closest("div.bixbox")
+        val items = box?.select("article.bs")?.mapNotNull { it.toCard() }.orEmpty()
+        return newHomePageResponse(request, items, false)
+    }
+
+    /** Card da home do site (article.bs) -> item de busca com capa. */
+    private fun Element.toCard(): SearchResponse? {
+        val anchor = select("a[href]").firstOrNull { it.attr("href").contains("/anime/") } ?: return null
+        val href = anchor.attr("href").let { if (it.startsWith("/")) "$mainUrl$it" else it }
+        val cardTitle = anchor.attr("title").takeIf { it.isNotBlank() }
+            ?: anchor.selectFirst("h2")?.text()?.trim()?.takeIf { it.isNotBlank() }
+            ?: return null
+        val img = anchor.selectFirst("img") ?: selectFirst("img")
+        val poster = img?.let { it.attr("src").takeIf { s -> s.isNotBlank() } ?: it.attr("data-src").takeIf { s -> s.isNotBlank() } }
+        // Selos do card: Dub = dublado, Sub = legendado (os dois = dual)
+        val badges = select("span.sb").flatMap { it.classNames() }
+        return newAnimeSearchResponse(cardTitle, href, TvType.Anime) {
+            this.posterUrl = poster
+            addDubStatus(
+                dubExist = badges.any { it.equals("Dub", true) },
+                subExist = badges.any { it.equals("Sub", true) },
+            )
+        }
     }
 
     override suspend fun search(query: String): List<SearchResponse>? =
@@ -109,28 +169,63 @@ class AnimesOnlineProvider : MainAPI() {
         val iframe = iframeSrc.findAll(episodePage).map { it.groupValues[1] }
             .firstOrNull { it.contains("anidrive") } ?: return false
 
-        // O player monta as fontes googlevideo em runtime: deixa a WebView executar e intercepta.
-        val resolver = WebViewResolver(
-            interceptUrl = Regex(""".*googlevideo\.com/videoplayback.*"""),
-            useOkhttp = false,
-        )
-        val (finalRequest, _) = resolver.resolveUsingWebView(
-            url = iframe,
-            referer = data,
-            requestCallBack = { it.url.toString().contains("googlevideo") },
-        )
-        val streamUrl = finalRequest?.url?.toString() ?: return false
-        val userAgent = finalRequest?.header("User-Agent")
+        // O AniDrive exige Referer + Accept + Sec-Fetch-*; sem isso responde 403.
+        val player = app.get(
+            iframe,
+            headers = mapOf(
+                "Referer" to data,
+                "Accept" to "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                "Sec-Fetch-Dest" to "iframe",
+                "Sec-Fetch-Mode" to "navigate",
+                "Sec-Fetch-Site" to "cross-site",
+            ),
+        ).text
+        val sources = decodeAnidriveSources(player)
 
-        callback.invoke(
-            newExtractorLink(name, name, streamUrl) {
-                this.referer = "$mainUrl/"
-                this.quality = Qualities.Unknown.value
-                this.type = ExtractorLinkType.VIDEO
-                if (userAgent != null) this.headers = mapOf("User-Agent" to userAgent)
-            }
-        )
-        return true
+        var emitted = 0
+        sources.forEach { source ->
+            val file = source.file?.takeIf { it.isNotBlank() } ?: return@forEach
+            callback.invoke(
+                newExtractorLink(name, name, file) {
+                    this.referer = "https://anidrive.click/"
+                    this.quality = Qualities.Unknown.value
+                    this.type = if (source.type == "hls" || file.contains(".m3u8")) {
+                        ExtractorLinkType.M3U8
+                    } else {
+                        ExtractorLinkType.VIDEO
+                    }
+                }
+            )
+            emitted++
+        }
+        return emitted > 0
+    }
+
+    /**
+     * Decodifica o script do player: array de trechos base64, lista de índices e
+     * chave base64; junta os índices, Base64 e XOR com a chave, e lê o array
+     * "sources" do AniDrivePlayerConfig.
+     */
+    private fun decodeAnidriveSources(html: String): List<AnidriveSource> {
+        for (call in anidriveCall.findAll(html)) {
+            val array = quoted.findAll(call.groupValues[1]).map { it.groupValues[1] }.toList()
+            val indexes = anyNumber.findAll(call.groupValues[2]).map { it.value.toInt() }.toList()
+            val key = base64(call.groupValues[3]) ?: continue
+            if (key.isEmpty()) continue
+            val joined = indexes.mapNotNull { array.getOrNull(it) }.joinToString("")
+            val raw = base64(joined) ?: continue
+            val bytes = ByteArray(raw.size) { i -> (raw[i].toInt() xor key[i % key.size].toInt()).toByte() }
+            val text = String(bytes, Charsets.UTF_8)
+            val sourcesJson = sourcesField.find(text)?.groupValues?.get(1) ?: continue
+            val sources = runCatching { parseJson<List<AnidriveSource>>(sourcesJson) }.getOrNull()
+            if (!sources.isNullOrEmpty()) return sources
+        }
+        return emptyList()
+    }
+
+    private fun base64(value: String): ByteArray? {
+        val padded = value + "=".repeat((4 - value.length % 4) % 4)
+        return runCatching { Base64.decode(padded, Base64.DEFAULT) }.getOrNull()
     }
 
     // --- modelos ---
@@ -144,5 +239,12 @@ class AnimesOnlineProvider : MainAPI() {
         @JsonProperty("slug") val slug: String? = null,
         @JsonProperty("link") val link: String? = null,
         @JsonProperty("title") val title: WpTitle? = null,
+    )
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    data class AnidriveSource(
+        @JsonProperty("file") val file: String? = null,
+        @JsonProperty("label") val label: String? = null,
+        @JsonProperty("type") val type: String? = null,
     )
 }

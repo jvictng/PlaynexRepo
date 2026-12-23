@@ -62,7 +62,6 @@ class RedeFlixProvider : MainAPI() {
     override val supportedTypes = setOf(TvType.Movie, TvType.TvSeries, TvType.Anime, TvType.AsianDrama)
 
     override val mainPage = mainPageOf(
-        "mix:filmes,series" to "Últimos Lançamentos",
         "filmes" to "Filmes",
         "series" to "Séries",
         "animes" to "Animes",

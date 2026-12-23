@@ -1,8 +1,8 @@
 // Incremente a cada mudança, senão o Cloudstream não oferece a atualização
-version = 1
+version = 2
 
 cloudstream {
-    description = "Animes dublados e legendados."
+    description = "Animes e filmes dublados e legendados."
     authors = listOf("jvictng")
 
     /**
