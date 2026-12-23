@@ -108,8 +108,9 @@ class AnimesOnlineProvider : MainAPI() {
         val cardTitle = anchor.attr("title").takeIf { it.isNotBlank() }
             ?: anchor.selectFirst("h2")?.text()?.trim()?.takeIf { it.isNotBlank() }
             ?: return null
-        val img = anchor.selectFirst("img") ?: selectFirst("img")
-        val poster = img?.let { it.attr("src").takeIf { s -> s.isNotBlank() } ?: it.attr("data-src").takeIf { s -> s.isNotBlank() } }
+        val img: Element? = anchor.selectFirst("img") ?: selectFirst("img")
+        val poster: String? = img?.attr("src")?.takeIf { it.isNotBlank() }
+            ?: img?.attr("data-src")?.takeIf { it.isNotBlank() }
         // Selos do card: Dub = dublado, Sub = legendado (os dois = dual)
         val badges = select("span.sb").flatMap { it.classNames() }
         return newAnimeSearchResponse(cardTitle, href, TvType.Anime) {
