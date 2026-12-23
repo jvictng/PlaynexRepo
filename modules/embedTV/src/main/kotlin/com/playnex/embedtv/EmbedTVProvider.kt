@@ -17,8 +17,6 @@ import com.lagradost.cloudstream3.utils.ExtractorLink
 import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.Qualities
 import com.lagradost.cloudstream3.utils.newExtractorLink
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import java.text.Normalizer
@@ -69,23 +67,23 @@ class EmbedTVProvider : MainAPI() {
     )
 
     // A home é uma só página: todas as seções e a busca saem do mesmo HTML (cache de 60 s)
-    @Volatile
     private var homeDoc: Document? = null
-
-    @Volatile
     private var homeDocAt = 0L
-
     // As 10 fileiras pedem a home ao mesmo tempo: um fetch só por vez
-    private val homeMutex = Mutex()
+    private val homeLock = Any()
 
-    private suspend fun homeDocument(): Document = homeMutex.withLock {
-        val cached = homeDoc
-        if (cached != null && System.currentTimeMillis() - homeDocAt < HOME_CACHE_MS) return@withLock cached
+    private suspend fun homeDocument(): Document {
+        synchronized(homeLock) {
+            val cached = homeDoc
+            if (cached != null && System.currentTimeMillis() - homeDocAt < HOME_CACHE_MS) return cached
+        }
         val doc: Document = app.get(mainUrl, headers = mapOf("User-Agent" to BROWSER_UA)).document
         // Guarda por 60 s mesmo se a página vier inválida (desafio/erro): o TTL curto evita 10 GETs seguidos
-        homeDoc = doc
-        homeDocAt = System.currentTimeMillis()
-        doc
+        synchronized(homeLock) {
+            homeDoc = doc
+            homeDocAt = System.currentTimeMillis()
+        }
+        return doc
     }
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
