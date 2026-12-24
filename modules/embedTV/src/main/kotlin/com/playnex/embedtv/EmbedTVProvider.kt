@@ -119,20 +119,27 @@ class EmbedTVProvider : MainAPI() {
     private fun Element.toSearchResponse(): SearchResponse? {
         val slug: String = attr("data-id").takeIf { it.isNotBlank() } ?: return null
         // A miniatura do canal é o primeiro img com o slug; eventos só têm escudos de time
-        val img: Element? = select("img").firstOrNull { it.attr("src").contains("/$slug") }
-            ?: selectFirst("img")
+        val img: Element? = thumb(slug)
         val channelName: String = attr("data-busca").takeIf { it.isNotBlank() }
             ?: img?.attr("alt")?.takeIf { it.isNotBlank() }
             ?: slug
-        val rawPoster: String = img?.attr("src")?.takeIf { it.isNotBlank() }
+        return newLiveSearchResponse(channelName, "$playerUrl/$slug", TvType.Live) {
+            this.posterUrl = poster(slug, img)
+        }
+    }
+
+    /** Miniatura do canal no card: primeiro img com o slug; eventos só têm escudos de time. */
+    private fun Element.thumb(slug: String): Element? =
+        select("img").firstOrNull { it.attr("src").contains("/$slug") } ?: selectFirst("img")
+
+    /** URL da miniatura do card, com fallback na convenção <slug>.prev.png. */
+    private fun Element.poster(slug: String, img: Element? = null): String {
+        val rawPoster: String = (img ?: thumb(slug))?.attr("src")?.takeIf { it.isNotBlank() }
             ?: "$IMAGE_HOST/$slug.prev.png"
-        val poster: String = when {
+        return when {
             rawPoster.startsWith("//") -> "https:$rawPoster"
             rawPoster.startsWith("/") -> "$mainUrl$rawPoster"
             else -> rawPoster
-        }
-        return newLiveSearchResponse(channelName, "$playerUrl/$slug", TvType.Live) {
-            this.posterUrl = poster
         }
     }
 
@@ -141,21 +148,21 @@ class EmbedTVProvider : MainAPI() {
         val src: String = SRC.find(doc.html())?.groupValues?.get(1)?.let { normalizeSrc(it) }
             ?: return null
         val heading: Element? = doc.selectFirst("h1")
-        // A página do player não tem <title> nem <h1>: o nome bonito vem do card da home
+        val slug = url.substringAfterLast('/')
+        // A página do player não tem <title> nem <h1>: o nome e a capa vêm do card da home
+        val card = runCatching { homeCard(slug) }.getOrNull()
         val title: String = heading?.text()?.trim()?.takeIf { it.isNotBlank() }
             ?: doc.title().trim().takeIf { it.isNotBlank() }
-            ?: homeChannelName(url).ifBlank { url.substringAfterLast('/') }
-        return newLiveStreamLoadResponse(title, url, src)
+            ?: card?.attr("data-busca")?.takeIf { it.isNotBlank() }
+            ?: slug
+        val response = newLiveStreamLoadResponse(title, url, src)
+        // O hero usa o poster do load(); sem card, a convenção <slug>.prev.png
+        response.posterUrl = card?.poster(slug) ?: "$IMAGE_HOST/$slug.prev.png"
+        return response
     }
 
-    private suspend fun homeChannelName(url: String): String {
-        val slug = url.substringAfterLast('/')
-        return runCatching {
-            homeDocument().select("article[data-id]")
-                .firstOrNull { it.attr("data-id") == slug }
-                ?.attr("data-busca").orEmpty()
-        }.getOrDefault("")
-    }
+    private suspend fun homeCard(slug: String): Element? =
+        homeDocument().select("article[data-id]").firstOrNull { it.attr("data-id") == slug }
 
     override suspend fun loadLinks(
         data: String,

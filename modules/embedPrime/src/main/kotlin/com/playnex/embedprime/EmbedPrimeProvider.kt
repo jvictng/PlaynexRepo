@@ -74,11 +74,14 @@ class EmbedPrimeProvider : MainAPI() {
     private suspend fun getJson(path: String): String =
         app.get("$mainUrl$path", headers = mapOf("Accept" to "application/json")).text
 
+    /** Jogos da API: a capa (capa1) aparece nos cards e no load(). */
+    private suspend fun matches(): List<Match> =
+        parseJson<List<Match>>(getJson("/api/jogos")).orEmpty()
+
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
         if (page > 1) return newHomePageResponse(request.name, emptyList(), false)
         val items = when {
-            request.data == "jogos" -> parseJson<List<Match>>(getJson("/api/jogos")).orEmpty()
-                .mapNotNull { it.toSearchResponse() }
+            request.data == "jogos" -> matches().mapNotNull { it.toSearchResponse() }
             request.data.startsWith(CATEGORY_PREFIX) -> {
                 val categoria = "Canais | " + request.data.removePrefix(CATEGORY_PREFIX)
                 channels().filter { it.categoria == categoria }.mapNotNull { it.toSearchResponse() }
@@ -118,7 +121,44 @@ class EmbedPrimeProvider : MainAPI() {
         ) ?: return null
         val stream = info.stream?.takeIf { it.isNotBlank() } ?: return null
         // dataUrl = o próprio stream, então o loadLinks não precisa buscar de novo
-        return newLiveStreamLoadResponse(info.nome ?: name, url, stream)
+        val response = newLiveStreamLoadResponse(info.nome ?: name, url, stream)
+        // A API do player não traz logo/capa: casa pelo id (último segmento da url)
+        val id = url.trimEnd('/').substringAfterLast('/')
+        when {
+            // Só canal tem EPG
+            url.contains("/api/player/canais/") -> {
+                response.posterUrl = runCatching {
+                    channels().firstOrNull { it.id == id }?.logo
+                }.getOrNull()
+                response.plot = epgPlot(id)
+            }
+            url.contains("/api/player/jogos/") -> {
+                response.posterUrl = runCatching {
+                    matches().firstOrNull { it.id == id }?.capa1
+                }.getOrNull()
+            }
+        }
+        return response
+    }
+
+    /** EPG do canal (pode dar 502 ou demorar): qualquer falha só deixa o plot vazio. */
+    private suspend fun epgPlot(channelId: String): String? {
+        val epg = runCatching {
+            parseJson<EpgResponse>(
+                app.get(
+                    "$mainUrl/api/epg?canal=$channelId",
+                    headers = mapOf("Accept" to "application/json", "Referer" to "$mainUrl/"),
+                    timeout = 8,
+                ).text
+            )
+        }.getOrNull() ?: return null
+        val now = epg.agora?.titulo?.takeIf { it.isNotBlank() }
+            ?: epg.agora?.descricao?.takeIf { it.isNotBlank() }
+        val next = epg.proximo?.titulo?.takeIf { it.isNotBlank() }
+        return listOfNotNull(
+            now?.let { "Agora: $it" },
+            next?.let { "A seguir: $it" },
+        ).joinToString(" · ").takeIf { it.isNotBlank() }
     }
 
     override suspend fun loadLinks(
@@ -166,5 +206,15 @@ class EmbedPrimeProvider : MainAPI() {
         @JsonProperty("nome") val nome: String? = null,
         @JsonProperty("tipo") val tipo: String? = null,
         @JsonProperty("stream") val stream: String? = null,
+    )
+
+    data class EpgResponse(
+        @JsonProperty("agora") val agora: EpgProgram? = null,
+        @JsonProperty("proximo") val proximo: EpgProgram? = null,
+    )
+
+    data class EpgProgram(
+        @JsonProperty("titulo") val titulo: String? = null,
+        @JsonProperty("descricao") val descricao: String? = null,
     )
 }

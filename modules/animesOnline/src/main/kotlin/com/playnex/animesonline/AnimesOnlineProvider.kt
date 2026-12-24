@@ -31,6 +31,9 @@ import java.net.URLEncoder
 private const val BROWSER_UA =
     "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
 
+// O site não tem temporadas: listas longas de uma temporada são divididas em abas de 25
+private const val EPISODES_PER_SEASON = 25
+
 /**
  * Provider Animes Online para CloudStream (animesonline.io, WordPress).
  *
@@ -149,13 +152,23 @@ class AnimesOnlineProvider : MainAPI() {
         val tags = doc.select("a[href*=/genres/]").map { it.text().trim() }
             .filter { it.isNotEmpty() }.distinct()
 
-        val episodes = doc.select("li[data-episode-id]").mapIndexedNotNull { index, li ->
-            val href = li.selectFirst("a[href]")?.attr("href") ?: return@mapIndexedNotNull null
-            // Último número do texto é o do episódio (ex.: "Yuru Camp 3 Dublado 12 Assistir")
+        // Par (link, número) por episódio, numa passada só: o número é o último do texto
+        // (ex.: "Yuru Camp 3 Dublado 12 Assistir") e o índice do map bate com esta lista.
+        val entries = doc.select("li[data-episode-id]").mapNotNull { li ->
+            val href = li.selectFirst("a[href]")?.attr("href") ?: return@mapNotNull null
             val number = anyNumber.findAll(li.text()).lastOrNull()?.value?.toIntOrNull()
-            newEpisode(if (href.startsWith("http")) href else "$mainUrl$href") {
+            (if (href.startsWith("http")) href else "$mainUrl$href") to number
+        }
+        // Só divide em temporadas quando a numeração é única (anime de uma temporada só):
+        // números repetidos = temporadas misturadas na lista do site, e a divisão criaria abas erradas.
+        val numbers = entries.mapNotNull { it.second }
+        val split = numbers.size == entries.size &&
+            numbers.size > EPISODES_PER_SEASON &&
+            numbers.toSet().size == numbers.size
+        val episodes = entries.mapIndexed { index, (href, number) ->
+            newEpisode(href) {
                 this.name = number?.let { "Episódio $it" } ?: "Episódio ${index + 1}"
-                this.season = 1
+                this.season = if (split && number != null) (number - 1) / EPISODES_PER_SEASON + 1 else 1
                 this.episode = number
             }
         }

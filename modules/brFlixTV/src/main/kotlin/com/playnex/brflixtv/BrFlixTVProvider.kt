@@ -125,7 +125,23 @@ class BrFlixTVProvider : MainAPI() {
 
     override suspend fun load(url: String): LoadResponse? {
         val (label, stream) = resolve(url) ?: return null
-        return newLiveStreamLoadResponse(label.ifBlank { name }, url, stream)
+        val response = newLiveStreamLoadResponse(label.ifBlank { name }, url, stream)
+        // EPG já vem no JSON de canais: casa o canal pelo embed_url (é a url do card)
+        val channel = runCatching { channels().firstOrNull { it.embedUrl == url } }.getOrNull()
+        // O hero usa o poster do load(): o logo do canal também vem do JSON de canais
+        response.posterUrl = channel?.logoUrl
+        val now = channel?.nowPlayingTitle?.takeIf { it.isNotBlank() }
+        if (channel != null && channel.nowPlayingHasGuide == true && now != null) {
+            val next = channel.nowPlayingNextProgrammes?.firstOrNull()?.let { item ->
+                when (item) {
+                    is String -> item
+                    is Map<*, *> -> (item["title"] ?: item["name"]) as? String
+                    else -> null
+                }
+            }?.takeIf { it.isNotBlank() }
+            response.plot = "Agora: $now" + (next?.let { " · A seguir: $it" } ?: "")
+        }
+        return response
     }
 
     override suspend fun loadLinks(
@@ -189,6 +205,9 @@ class BrFlixTVProvider : MainAPI() {
         @JsonProperty("logo_url") val logoUrl: String? = null,
         @JsonProperty("embed_url") val embedUrl: String? = null,
         @JsonProperty("category") val category: String? = null,
+        @JsonProperty("now_playing_title") val nowPlayingTitle: String? = null,
+        @JsonProperty("now_playing_has_guide") val nowPlayingHasGuide: Boolean? = null,
+        @JsonProperty("now_playing_next_programmes") val nowPlayingNextProgrammes: List<Any?>? = null,
     )
 
     data class EventsResponse(
