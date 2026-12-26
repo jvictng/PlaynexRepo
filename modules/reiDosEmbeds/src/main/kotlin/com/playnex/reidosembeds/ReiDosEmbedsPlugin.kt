@@ -1,5 +1,6 @@
 package com.playnex.reidosembeds
 
+import android.app.AlertDialog
 import android.content.Context
 import com.lagradost.cloudstream3.plugins.CloudstreamPlugin
 import com.lagradost.cloudstream3.plugins.Plugin
@@ -13,11 +14,14 @@ class ReiDosEmbedsPlugin : Plugin() {
         ProviderContext.context = context.applicationContext
         registerMainAPI(ReiDosEmbedsProvider())
         openSettings = { ctx ->
-            val frag = DomainSettingsFragment()
-            val activity = if (ctx is androidx.appcompat.app.AppCompatActivity) ctx else null
-            activity?.supportFragmentManager?.let { fm ->
-                frag.show(fm, "reiDosEmbedsSettings")
+            val dialog = AlertDialog.Builder(ctx)
+            dialog.setTitle("Escolha o domínio espelho")
+            dialog.setItems(EMBED_DOMAINS.toTypedArray()) { _, which ->
+                val selected = EMBED_DOMAINS[which]
+                DomainPrefs.saveSelectedDomain(selected)
             }
+            dialog.setPositiveButton("OK") { _, _ -> }
+            dialog.show()
         }
     }
 }

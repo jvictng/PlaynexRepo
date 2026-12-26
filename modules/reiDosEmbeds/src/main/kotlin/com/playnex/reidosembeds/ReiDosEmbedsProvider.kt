@@ -43,7 +43,7 @@ data class RdChannel(
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class RdApiResponse(
     @JsonProperty("success") val success: Boolean? = null,
-    @JsonProperty("data") val List<RdChannel>? = null,
+    @JsonProperty("data") val data: List<RdChannel>? = null,
 )
 
 private val mapper = jacksonObjectMapper()
@@ -86,7 +86,7 @@ class ReiDosEmbedsProvider : MainAPI() {
 
     override suspend fun search(query: String): List<SearchResponse>? =
         channels()
-            .filter { it.name?.lowercase().contains(query.lowercase()) == true }
+            .filter { it.name?.lowercase()?.contains(query.lowercase()) == true }
             .map { it.toSearchResponse() }
 
     private suspend fun channels(): List<RdChannel> {
