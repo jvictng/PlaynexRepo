@@ -31,8 +31,7 @@ import java.net.URLEncoder
 private const val BROWSER_UA =
     "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
 
-// O site não tem temporadas: listas longas de uma temporada são divididas em abas de 25
-private const val EPISODES_PER_SEASON = 25
+// O site não tem temporadas: lista plana, o CloudStream exibe os episódios em ordem
 
 /**
  * Provider Animes Online para CloudStream (animesonline.io, WordPress).
@@ -159,16 +158,10 @@ class AnimesOnlineProvider : MainAPI() {
             val number = anyNumber.findAll(li.text()).lastOrNull()?.value?.toIntOrNull()
             (if (href.startsWith("http")) href else "$mainUrl$href") to number
         }
-        // Só divide em temporadas quando a numeração é única (anime de uma temporada só):
-        // números repetidos = temporadas misturadas na lista do site, e a divisão criaria abas erradas.
-        val numbers = entries.mapNotNull { it.second }
-        val split = numbers.size == entries.size &&
-            numbers.size > EPISODES_PER_SEASON &&
-            numbers.toSet().size == numbers.size
+        // Lista plana: sem divisão em temporadas, o CloudStream exibe em ordem (1-20, 21-40…)
         val episodes = entries.mapIndexed { index, (href, number) ->
             newEpisode(href) {
                 this.name = number?.let { "Episódio $it" } ?: "Episódio ${index + 1}"
-                this.season = if (split && number != null) (number - 1) / EPISODES_PER_SEASON + 1 else 1
                 this.episode = number
             }
         }

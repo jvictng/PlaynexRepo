@@ -1,8 +1,8 @@
 // Incremente a cada mudança, senão o Cloudstream não oferece a atualização
-version = 2
+version = 1
 
 cloudstream {
-    description = "Canais de TV ao vivo e futebol."
+    description = "Canais de TV ao vivo."
     authors = listOf("jvictng")
 
     /**
@@ -15,9 +15,9 @@ cloudstream {
     requiresResources = false
     isCrossPlatform = false
 
-    iconUrl = "https://brflix.online/brflix-favicon.png"
+    iconUrl = "https://reidosembeds.lat/favicon.ico"
 }
 
 android {
-    namespace = "com.playnex.brflixtv"
+    namespace = "com.playnex.reidosembeds"
 }

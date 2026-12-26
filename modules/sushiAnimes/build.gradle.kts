@@ -1,5 +1,5 @@
 // Incremente a cada mudança, senão o Cloudstream não oferece a atualização
-version = 1
+version = 2
 
 cloudstream {
     description = "Animes dublados e legendados em HD e FHD."
@@ -8,7 +8,7 @@ cloudstream {
     /**
      * Status: 0 = fora do ar, 1 = ok, 2 = lento, 3 = beta
      */
-    status = 1
+    status = 0
 
     tvTypes = listOf("Anime", "AnimeMovie")
     language = "pt-br"

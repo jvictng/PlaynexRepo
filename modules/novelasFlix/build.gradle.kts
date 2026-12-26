@@ -1,14 +1,14 @@
 // Incremente a cada mudança, senão o Cloudstream não oferece a atualização
-version = 1
+version = 2
 
 cloudstream {
-    description = "Novelas e doramas em português."
+    description = "Novelas brasileiras em HD."
     authors = listOf("jvictng")
 
     /**
      * Status: 0 = fora do ar, 1 = ok, 2 = lento, 3 = beta
      */
-    status = 3
+    status = 1
 
     tvTypes = listOf("TvSeries")
     language = "pt-br"
